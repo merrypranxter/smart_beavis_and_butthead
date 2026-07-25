@@ -395,22 +395,50 @@ def page(title: str, body: str, *, rel: str) -> str:
 """
 
 
+def letterize(text: str) -> str:
+    """Wrap each character in a span so CSS can do the ransom-note cut-out look."""
+    out = []
+    for ch in text:
+        if ch == " ":
+            out.append('<span class="rn-sp"></span>')
+        else:
+            out.append(f'<span class="rn">{html.escape(ch)}</span>')
+    return "".join(out)
+
+
+def tv_frame() -> str:
+    """The ASCII faces, framed inside a crude CRT television (couch-potato motif)."""
+    return (
+        '<div class="tv">\n'
+        '  <div class="tv-screen">\n'
+        f'    <pre class="ascii-logo" aria-hidden="true">{html.escape(ASCII_LOGO)}</pre>\n'
+        '    <span class="tv-tag">&#9679; NOW WATCHING</span>\n'
+        '    <span class="tv-ch">CH 03</span>\n'
+        '  </div>\n'
+        '  <div class="tv-base"><span class="knob"></span><span class="knob"></span>'
+        '<span class="tv-brand">SUXNITH</span></div>\n'
+        '</div>'
+    )
+
+
 def site_header(rel: str, *, big: bool) -> str:
-    marquee = "  &#9733;  ".join(html.escape(x) for x in MARQUEE_LINES)
+    ticker_txt = "  &#9733;  ".join(html.escape(x) for x in MARQUEE_LINES)
+    # Duplicated track so the CSS marquee loops seamlessly and is never blank.
+    track = f"{ticker_txt}  &#9733;  {ticker_txt}  &#9733;  "
     if big:
         brand = (
-            f'<pre class="ascii-logo" aria-hidden="true">{html.escape(ASCII_LOGO)}</pre>\n'
-            f'<h1 class="neon site-name">{html.escape(SITE_TITLE)}</h1>\n'
+            f"{tv_frame()}\n"
+            f'<h1 class="site-name ransom">{letterize(SITE_TITLE)}</h1>\n'
             f'<p class="tagline">{html.escape(SITE_TAGLINE)}</p>'
         )
     else:
         brand = (
-            f'<a class="home-link" href="{rel}index.html">'
-            f'&#171; back to <span class="neon">{html.escape(SITE_TITLE)}</span></a>'
+            f'<a class="home-link" href="{rel}index.html">&#171; back to '
+            f'<span class="ransom ransom-sm">{letterize(SITE_TITLE)}</span></a>'
         )
     return f"""<header class="site-head">
 {brand}
-<div class="marquee-wrap"><marquee scrollamount="6" behavior="scroll">{marquee}</marquee></div>
+<div class="ticker"><span class="ticker-badge">MTV</span><div class="ticker-view"><div class="ticker-track">{track}</div></div></div>
 </header>"""
 
 
