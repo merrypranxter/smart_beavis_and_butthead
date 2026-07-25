@@ -1,0 +1,46 @@
+name: Build site
+
+# Rebuild docs/ whenever content or the generator changes, then commit it back.
+# GitHub Pages ("Deploy from a branch") serves the committed docs/ folder, so a
+# fresh commit is all it takes to publish. docs/** is intentionally NOT in the
+# trigger paths, so the auto-commit below never re-triggers this workflow.
+on:
+  push:
+    paths:
+      - "posts/**"
+      - "assets/**"
+      - "build.py"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build the site
+        run: python3 build.py
+
+      - name: Commit rebuilt docs/ if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain docs)" ]; then
+            git add docs
+            git commit -m "chore: rebuild site [skip ci]"
+            git push origin HEAD:${{ github.ref_name }}
+          else
+            echo "docs/ unchanged -- nothing to publish."
+          fi
